@@ -96,3 +96,24 @@ for (const count of [3, 5, 6]) {
 console.log(
   "Passed: multi-user reservations, concurrent versions, idempotency, limits, waitlist, partial confirmations, expiry, staff roles and one-use collection",
 );
+import { estimate } from "./app/estimate.ts";
+assert.equal(estimate(5, 400, 65).margin, 20);
+assert.equal(estimate(6, 480, 65).margin, 37);
+assert.equal(estimate(5, 400, 85).margin, 0);
+assert.equal(estimate(6, 520, 70).margin, 38);
+const roster = create(start);
+for (let i = 0; i < 6; i++) act(roster, String(i), reserve, start);
+act(roster, "0", { action: "change", sku: 1, cap: 120 }, start);
+assert.equal(view(roster, "0", start).mine.sku, 1);
+assert.equal(view(roster, "0", start).joined, 6);
+assert.throws(() =>
+  act(roster, "0", { action: "change", sku: 2, cap: 100 }, t),
+);
+assert.throws(() => act(roster, "7", reserve, t));
+for (let i = 0; i < 5; i++) act(roster, String(i), { action: "confirm" }, t);
+advance(roster, roster.end);
+assert.match(view(roster, "5", roster.end).outcome, /expired/);
+assert.equal(Object.hasOwn(view(roster, "0", roster.end), "released"), false);
+console.log(
+  "Passed: pricing sensitivity, reservation edits, cutoff, private expiry notices",
+);

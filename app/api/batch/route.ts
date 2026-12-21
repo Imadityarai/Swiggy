@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { limit, login, logout, perform } from "../store";
+import { auth, limit, login, logout, perform } from "../store";
 import { Rule } from "../../model";
 export const runtime = "nodejs";
 export async function POST(req: NextRequest) {
@@ -14,6 +14,7 @@ export async function POST(req: NextRequest) {
       return fail("Origin mismatch", 403);
     if (
       req.headers.get("content-type") !== "application/json" ||
+      !req.headers.has("content-length") ||
       Number(req.headers.get("content-length")) > 2048
     )
       return fail("Invalid body");
@@ -21,8 +22,42 @@ export async function POST(req: NextRequest) {
     if (raw.length > 2048) return fail("Request too large");
     const data = JSON.parse(raw);
     const action = data?.cmd?.action;
-    if (typeof action !== "string") return fail("Invalid action");
+    if (
+      typeof action !== "string" ||
+      ![
+        "refresh",
+        "login",
+        "logout",
+        "vote",
+        "join",
+        "leave",
+        "change",
+        "confirm",
+        "accept",
+        "reject",
+        "ready",
+        "collect",
+      ].includes(action)
+    )
+      return fail("Invalid action");
+    if (
+      !["refresh", "login", "logout"].includes(action) &&
+      (!Number.isSafeInteger(data.version) ||
+        data.version < 0 ||
+        typeof data.day !== "string" ||
+        typeof data.nonce !== "string")
+    )
+      return fail("Invalid request");
+    if (
+      action === "collect" &&
+      (!Number.isInteger(data.cmd.bag) ||
+        typeof data.cmd.code !== "string" ||
+        !/^\d{6}$/.test(data.cmd.code))
+    )
+      return fail("Enter a bag number and six-digit code");
     let token = req.cookies.get("mm")?.value || "";
+    if (action === "collect" && !auth(token).staff)
+      return fail("Staff access required", 403);
     if (
       !limit("global", 1200) ||
       (action === "login" && !limit("login", 30)) ||

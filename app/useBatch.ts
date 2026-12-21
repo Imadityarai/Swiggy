@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { simulator } from "./demo";
-import { Snapshot } from "./model";
+import { MAX, type Snapshot } from "./model";
 export type Status = Snapshot & {
   signed?: boolean;
   history?: string[];
@@ -19,6 +19,7 @@ export function useBatch(demo: boolean) {
     [now, time] = useState(0);
   const ref = useRef<Status | undefined>(undefined),
     sim = useRef<ReturnType<typeof simulator> | null>(null);
+  const problem = useRef(false);
   const active = useRef<AbortController | null>(null),
     clock = useRef(0);
   async function send(action: Action) {
@@ -49,20 +50,37 @@ export function useBatch(demo: boolean) {
           action as Parameters<ReturnType<typeof simulator>>[0],
         );
       } else {
-        const res = await fetch("/api/batch", {
-          method: "POST",
-          signal: controller.signal,
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            cmd: poll ? { action: "refresh" } : action,
-            nonce: crypto.randomUUID(),
-            day: ref.current?.day,
-            version: ref.current?.version,
-          }),
+        const body = JSON.stringify({
+          cmd: poll ? { action: "refresh" } : action,
+          nonce: crypto.randomUUID(),
+          day: ref.current?.day,
+          version: ref.current?.version,
+          stage: ref.current?.stage,
+          waitlist: ref.current ? ref.current.joined >= MAX : false,
+          sku: ref.current?.mine?.sku,
         });
-        const result = await res.json();
+        const request = () =>
+          fetch("/api/batch", {
+            method: "POST",
+            signal: controller.signal,
+            headers: { "Content-Type": "application/json" },
+            body,
+          }).then(async (res) => ({ res, result: await res.json() }));
+        const { res, result } = await request().catch((err) => {
+          if (
+            controller.signal.aborted ||
+            typeof action === "string" ||
+            action.action === "login" ||
+            action.action === "logout"
+          )
+            throw err;
+          return request();
+        });
         if (!res.ok) {
-          if (!controller.signal.aborted) fail(result.error);
+          if (!controller.signal.aborted) {
+            problem.current = poll || res.status >= 500;
+            fail(result.error || "Could not refresh the pilot.");
+          }
           return;
         }
         next = result;
@@ -72,16 +90,17 @@ export function useBatch(demo: boolean) {
       clock.current = next.now - performance.now();
       time(next.now);
       set(next);
-      fail((old) =>
-        !poll || old.startsWith("Connection interrupted") ? "" : old,
-      );
+      if (!poll || problem.current) fail("");
+      problem.current = false;
     } catch (e) {
-      if (active.current === controller)
+      if (active.current === controller) {
+        problem.current = !demo;
         fail(
           demo && e instanceof Error
             ? e.message
             : "Connection interrupted. Check status before retrying or switch to Demo mode.",
         );
+      }
     } finally {
       clearTimeout(timeout);
       if (active.current === controller) {
@@ -105,10 +124,15 @@ export function useBatch(demo: boolean) {
             : 0;
       if (end && t >= end && !active.current && t - end < 1200) send("refresh");
     }, 500);
-    const poll = setInterval(() => send("refresh"), demo ? 1000 : 3000);
+    const refreshVisible = () => {
+      if (!document.hidden) send("refresh");
+    };
+    document.addEventListener("visibilitychange", refreshVisible);
+    const poll = setInterval(refreshVisible, demo ? 1000 : 3000);
     return () => {
       active.current?.abort();
       active.current = null;
+      document.removeEventListener("visibilitychange", refreshVisible);
       clearInterval(timer);
       clearInterval(poll);
     };

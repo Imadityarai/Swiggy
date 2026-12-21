@@ -1,3 +1,4 @@
+import { Economics } from "./Economics";
 import { Users } from "lucide-react";
 import { MAX, MIN, QUEUE } from "./model";
 import { Discovery, Service } from "./Service";
@@ -63,7 +64,7 @@ export function BatchPanel({
               {s.waiting} of {QUEUE} waiting
             </small>
           </div>
-          <div className="people">
+          <div className="people" aria-hidden="true">
             {Array.from({ length: MAX }, (_, i) => (
               <span className={i < s.joined ? "taken" : "empty"} key={i}>
                 {i < s.confirmed ? "✓" : i < s.joined ? i + 1 : "+"}
@@ -87,6 +88,11 @@ export function BatchPanel({
                       : "Collect within"}
               {!early && <b>{secs ? timer : "Updating…"}</b>}
             </div>
+          )}
+          {stage === "open" && !early && s.joined < MIN && (
+            <small>
+              {MIN - s.joined} more needed before reservations close
+            </small>
           )}
           <small>
             {demo
@@ -120,6 +126,7 @@ export function BatchPanel({
               </details>
             )}
           </fieldset>
+          {(demo || staff) && <Economics s={s} />}
           <details open={demo}>
             <summary>Batch activity</summary>
             {s.logs.slice(0, 4).map((l, i) => (

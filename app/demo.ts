@@ -1,4 +1,4 @@
-import { act, advance, create, view, Command } from "./model";
+import { act, advance, create, view, type Command, MAX, QUEUE } from "./model";
 export function simulator() {
   let now = Date.now(),
     b = create(now, true);
@@ -6,15 +6,20 @@ export function simulator() {
     act(b, "peer" + n, { action: "join", sku: n % 3, cap: 140 }, now);
   join(1);
   join(2);
-  let last = Date.now();
+  let last = performance.now();
   return (
     cmd: Command | "refresh" | "fill" | "skip" | "drop" | "others" | "late",
   ) => {
-    now += Date.now() - last;
-    last = Date.now();
+    const next = performance.now();
+    now += next - last;
+    last = next;
     advance(b, now);
     if (cmd === "fill") {
-      for (let i = 3; i <= 9 && b.seats.length + b.queue.length < 8; i++)
+      for (
+        let i = 3;
+        i <= 9 && b.seats.length + b.queue.length < MAX + QUEUE;
+        i++
+      )
         if (![...b.seats, ...b.queue].some((p) => p.user === "peer" + i))
           join(i);
       now = b.cutoff;
@@ -29,6 +34,6 @@ export function simulator() {
           act(b, p.user, { action: "confirm" }, now);
     } else if (cmd !== "refresh") act(b, "me", cmd, now, true);
     advance(b, now);
-    return view(b, "me", now);
+    return { ...view(b, "me", now, true), staff: false };
   };
 }

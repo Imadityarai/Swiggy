@@ -7,11 +7,13 @@
   },
   "scripts": {
     "test": "node checks.mjs",
+    "test:pilot": "node scripts/pilot-test.mjs",
     "test:browser": "node test.mjs",
     "invites": "node scripts/invites.mjs",
     "dev": "next dev -H 127.0.0.1",
     "build": "next build",
-    "start": "next start -H 127.0.0.1"
+    "start": "next start -H 127.0.0.1",
+    "evidence": "node scripts/evidence.mjs"
   },
   "dependencies": {
     "@fontsource-variable/plus-jakarta-sans": "^5.3.1",

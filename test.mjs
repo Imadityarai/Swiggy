@@ -4,7 +4,9 @@ import { mkdir, readFile } from "node:fs/promises";
 await mkdir(".tools", { recursive: true });
 const browser = await chromium.launch({ channel: "chrome", headless: true });
 const p = await browser.newPage({ viewport: { width: 1280, height: 900 } });
-const url = process.env.BASE_URL || "http://127.0.0.1:3522";
+const url = process.env.BASE_URL || "http://127.0.0.1:3622";
+if (!/^http:\/\/127\.0\.0\.1:\d+$/.test(url))
+  throw Error("Local test server required");
 const errors = [];
 p.on("pageerror", (err) => errors.push(err.message));
 p.setDefaultTimeout(6000);
@@ -34,6 +36,14 @@ try {
   assert.equal(await p.getByText("Egg curry").count(), 0);
   await click("Paneer bhurji");
   await see("3 of 6");
+  await click("Change side");
+  await click("Raise budget");
+  await click("Raise budget");
+  await click("Dal makhani");
+  await see("Dal makhani & raita · ₹113");
+  await see("3 of 6");
+  await click("Change side");
+  await click("Paneer bhurji");
   await click("Fill seats");
   await see("6 of 6");
   await click("Simulate dropout");
@@ -42,6 +52,9 @@ try {
   await click("Confirm ₹92");
   await see("Waiting for the group");
   await click("Confirm other students");
+  await p.getByRole("slider").press("ArrowRight");
+  await see("Rider payout · ₹70");
+  await p.screenshot({ path: ".tools/review.png", fullPage: true });
   await click("Accept as kitchen");
   await click("Mark ready");
   const code = await p.locator(".ticket span").textContent();
