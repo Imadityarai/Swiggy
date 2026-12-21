@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="606" viewBox="0 0 1080 606" role="img" aria-labelledby="title desc">
+  <title id="title">MessMate runs the same batch rules in two places</title>
+  <desc id="desc">The browser runs a local simulation or sends requests to the Next.js pilot server. The server uses SQLite for the shared batch and can separately search Swiggy Food MCP for open restaurants.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto-start-reverse"><path d="M0 0L7 3.5L0 7Z" fill="#376557"/></marker>
+    <style>
+      text{font-family:Arial,Helvetica,sans-serif;fill:#142e27}
+      .region{font-size:16px;letter-spacing:2px;font-weight:bold}
+      .head{font-size:23px;font-weight:bold}
+      .body{font-size:18px;fill:#435c54}
+      .path{fill:none;stroke:#376557;stroke-width:2.5;marker-end:url(#arrow)}
+      .tag{font:bold 17px Arial,Helvetica,sans-serif;fill:#a43b08}
+      .code{font:17px Consolas,monospace;fill:#16583f}
+    </style>
+  </defs>
+  <rect width="1080" height="606" rx="24" fill="#f7f6f1"/>
+  <rect x="24" y="24" width="440" height="558" rx="18" fill="#ffebd6"/>
+  <rect x="488" y="24" width="568" height="360" rx="18" fill="#dfefe7"/>
+  <text class="region" x="52" y="63">BROWSER</text>
+  <text class="region" x="516" y="63">NEXT.JS SERVER  /  NODE.JS</text>
+  <rect x="50" y="86" width="388" height="151" rx="14" fill="white"/>
+  <text class="head" x="74" y="123">Student and staff views</text>
+  <text class="body" x="74" y="157">Menu, roster and pickup status</text>
+  <text class="code" x="74" y="199">useBatch(demo)</text>
+  <path class="path" d="M244 237V338"/>
+  <text class="tag" x="260" y="288">Demo mode</text>
+  <rect x="50" y="340" width="388" height="213" rx="14" fill="#fff"/>
+  <text class="head" x="74" y="380">Local simulator</text>
+  <text class="code" x="74" y="416">demo.ts + model.ts</text>
+  <text class="body" x="74" y="454">Synthetic peers and a demo clock</text>
+  <text class="body" x="74" y="486">State lives in this tab only.</text>
+  <text class="body" x="74" y="518">Reset or exit to discard it.</text>
+  <path class="path" d="M438 123H606" marker-start="url(#arrow)"/>
+  <text class="tag" x="522" y="108" text-anchor="middle">Campus pilot</text>
+  <path class="path" stroke-dasharray="6 5" d="M438 204H560V309H606"/>
+  <rect x="608" y="85" width="422" height="145" rx="14" fill="#fff"/>
+  <text class="head" x="630" y="123">POST /api/batch</text>
+  <text class="code" x="630" y="158">store.ts + model.ts</text>
+  <text class="body" x="630" y="196">Roles, deadlines and reservations</text>
+  <rect x="608" y="264" width="422" height="92" rx="14" fill="#fff"/>
+  <text class="head" x="630" y="300">GET /api/food</text>
+  <text class="body" x="630" y="332">Optional signed-in search</text>
+  <path class="path" d="M1000 230H1042V398H928V430" marker-start="url(#arrow)"/>
+  <path class="path" stroke-dasharray="6 5" d="M694 356V430"/>
+  <rect x="488" y="432" width="277" height="150" rx="16" fill="#fff" stroke="#bed1c7"/>
+  <text class="head" x="510" y="472">Swiggy Food MCP</text>
+  <text class="body" x="510" y="511">Open restaurants only</text>
+  <text class="body" x="510" y="545">Read-only access</text>
+  <rect x="782" y="432" width="274" height="150" rx="16" fill="#142e27"/>
+  <text class="head" x="804" y="472" style="fill:white">SQLite</text>
+  <text class="body" x="804" y="511" style="fill:#c2ebd9">Daily batches, sessions,</text>
+  <text class="body" x="804" y="545" style="fill:#c2ebd9">retries, limits and votes</text>
+</svg>
