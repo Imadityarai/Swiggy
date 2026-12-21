@@ -676,3 +676,60 @@ summary:focus-visible {
     font-size: 10px;
   }
 }
+.journey {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  padding: 0;
+  gap: 5px;
+  margin: 22px 0;
+}
+.journey li {
+  border-top: 4px solid #e5e7e5;
+  padding: 8px 0;
+  color: #626961;
+  font-size: 12px;
+  font-weight: 700;
+}
+.journey .past {
+  border-color: #0d7653;
+  color: #086f4c;
+}
+.journey [aria-current] {
+  border-color: #de500d;
+  color: #b33d00;
+}
+.economics p {
+  margin: 10px 0;
+}
+.economics .row {
+  margin: 7px 0;
+  font-size: 13px;
+}
+.economics label {
+  margin-top: 15px;
+  text-transform: uppercase;
+}
+.economics input {
+  width: 100%;
+  accent-color: #92e5bb;
+  padding: 0;
+}
+.economics strong {
+  font-size: 18px;
+  color: #a4efca;
+}
+.economics small {
+  font-size: 12px;
+}
+aside .service {
+  scroll-margin-top: 90px;
+}
+@media (max-width: 420px) {
+  .journey li {
+    font-size: 11px;
+  }
+  .ticket {
+    font-size: 19px;
+  }
+}

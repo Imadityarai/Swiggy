@@ -5,7 +5,9 @@ mkdirSync(".tools/movie", { recursive: true });
 const browser = await chromium.launch({ channel: "chrome" });
 const p = await browser.newPage({ viewport: { width: 1280, height: 940 } });
 p.setDefaultTimeout(6000);
-const url = process.env.BASE_URL || "http://127.0.0.1:3522";
+const url = process.env.BASE_URL || "http://127.0.0.1:3622";
+if (!/^http:\/\/127\.0\.0\.1:\d+$/.test(url))
+  throw Error("Recording is local only");
 let running = true,
   record;
 try {
@@ -63,8 +65,20 @@ try {
     ],
     [
       [0.03, "Confirm other students"],
-      [0.45, "Accept as kitchen"],
-      [0.74, "Mark ready"],
+      [
+        0.3,
+        async () => {
+          const slider = p.getByRole("slider");
+          await slider.scrollIntoViewIfNeeded();
+          await slider.focus();
+          for (let i = 0; i < 4; i++) {
+            await slider.press("ArrowRight");
+            await wait(260);
+          }
+        },
+      ],
+      [0.7, "Accept as kitchen"],
+      [0.85, "Mark ready"],
     ],
     [
       [

@@ -1,4 +1,5 @@
 "use client";
+import { Journey } from "./Journey";
 import { useState } from "react";
 import {
   ArrowRight,
@@ -69,6 +70,7 @@ function Dinner({ demo }: { demo: boolean }) {
     [browse, open] = useState(false),
     [cap, budget] = useState(100),
     [veg, filter] = useState(false);
+  const [edit, editing] = useState(false);
   const [key, enter] = useState("");
   const options = [
     [0, 1, 2, 3],
@@ -84,6 +86,7 @@ function Dinner({ demo }: { demo: boolean }) {
         (stage === "confirm" && now < s.end));
   const full = !!s && s.joined >= MAX,
     early = !!s && now < s.start;
+  const changing = !!mine && edit && stage === "open" && active;
   const adjust = <Budget cap={cap} change={budget} />;
   const login = (
     <form
@@ -138,14 +141,19 @@ function Dinner({ demo }: { demo: boolean }) {
           )}
           <fieldset disabled={busy}>
             {!s && !error && <p>Connecting to the campus pilot…</p>}
-            {s && !["open", "confirm"].includes(stage) && !mine && !staff && (
+            {s?.outcome && (
+              <p role="status" className="notice">
+                {s.outcome}
+              </p>
+            )}
+            {s && !s.outcome && stage !== "open" && !mine && !staff && (
               <p className="notice">
                 Reservations closed for today. Preview the menu or use Demo mode
                 to try the full flow.
               </p>
             )}
             {s &&
-              !mine &&
+              (!mine || changing) &&
               !staff &&
               (!browse ? (
                 <>
@@ -171,7 +179,7 @@ function Dinner({ demo }: { demo: boolean }) {
               ) : (
                 <>
                   <div className="row">
-                    <h2>Pick a side</h2>
+                    <h2>{changing ? "Change your side" : "Pick a side"}</h2>
                     <button
                       className={"chip " + (veg ? "active" : "")}
                       aria-pressed={veg}
@@ -182,13 +190,20 @@ function Dinner({ demo }: { demo: boolean }) {
                   </div>
                   <small>
                     One sample kitchen ·{" "}
-                    {!active || early
-                      ? "Preview"
-                      : full
-                        ? "Join the waitlist"
-                        : "Reserve one side"}{" "}
+                    {changing
+                      ? "Keep your place"
+                      : stage !== "open" || !active || early
+                        ? "Preview"
+                        : full
+                          ? "Join the waitlist"
+                          : "Reserve one side"}{" "}
                     · ₹8 delivery
                   </small>
+                  {!changing && full && s.waiting === QUEUE && (
+                    <p role="status">
+                      All seats and waitlist places are taken.
+                    </p>
+                  )}
                   {!options.length && (
                     <p className="notice">
                       No sides fit this selection. Adjust your budget or filter.
@@ -198,13 +213,21 @@ function Dinner({ demo }: { demo: boolean }) {
                     <button
                       key={i}
                       disabled={
+                        stage !== "open" ||
                         !active ||
                         early ||
                         (!demo && !s.signed) ||
-                        (full && s.waiting >= QUEUE)
+                        (!changing && full && s.waiting >= QUEUE)
                       }
                       className="option"
-                      onClick={() => send({ action: "join", sku: i, cap })}
+                      onClick={() => {
+                        send({
+                          action: changing ? "change" : "join",
+                          sku: i,
+                          cap,
+                        });
+                        editing(false);
+                      }}
                     >
                       <span>
                         {bowls[i].name}
@@ -227,14 +250,21 @@ function Dinner({ demo }: { demo: boolean }) {
                   )}
                   {!demo && !s.signed && active && !early && login}
                   {adjust}
-                  <button className="link" onClick={() => open(false)}>
+                  <button
+                    className="link"
+                    onClick={() => {
+                      editing(false);
+                      open(false);
+                    }}
+                  >
                     <ArrowLeft size={16} />
-                    Change dinner
+                    {changing ? "Keep my current side" : "Change dinner"}
                   </button>
                 </>
               ))}
-            {s && (mine || staff) && (
+            {s && !changing && (mine || staff) && (
               <>
+                <Journey s={s} />
                 <h2 aria-live="polite">
                   {mine?.collected
                     ? "Collected"
@@ -291,6 +321,29 @@ function Dinner({ demo }: { demo: boolean }) {
                         )}
                       </>
                     )}
+                    {stage === "open" && active && (
+                      <button
+                        className="secondary"
+                        onClick={() => {
+                          open(true);
+                          editing(true);
+                        }}
+                      >
+                        Change side
+                      </button>
+                    )}
+                    {stage === "review" && (
+                      <p>
+                        All remaining students confirmed. The kitchen must
+                        accept by 7:05 pm IST.
+                      </p>
+                    )}
+                    {stage === "prep" && (
+                      <p>
+                        Bag #{mine.bag} is being prepared. Your pickup code will
+                        appear when staff mark it ready.
+                      </p>
+                    )}
                     {active && (
                       <button
                         className="secondary"
@@ -299,7 +352,7 @@ function Dinner({ demo }: { demo: boolean }) {
                         Leave batch
                       </button>
                     )}
-                    {mine.code && (
+                    {mine.code && now < s.pickup + 900000 && (
                       <>
                         <div className="ticket row">
                           Bag #{mine.bag}

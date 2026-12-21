@@ -5,6 +5,7 @@ import { mkdirSync, readFileSync, existsSync } from "node:fs";
 import {
   act,
   advance,
+  MAX,
   type Batch,
   type Command,
   create,
@@ -50,7 +51,9 @@ export function login(code: string) {
   const invites = JSON.parse(readFileSync(path, "utf8"));
   const user = digest(code),
     role = invites[user];
-  if (!role) throw new Rule("Invalid access code");
+  if (role !== "staff" && role !== "student")
+    throw new Rule("Invalid access code");
+  connect().prepare("DELETE FROM auth WHERE expires<=?").run(Date.now());
   const token = randomBytes(32).toString("hex");
   connect()
     .prepare("INSERT INTO auth VALUES(?,?,?,?)")
@@ -65,13 +68,16 @@ type Payload = {
   day: string;
   version: number;
   nonce: string;
+  stage?: Batch["stage"];
+  waitlist?: boolean;
+  sku?: number;
 };
 export function perform(token: string, input: Payload, now = Date.now()) {
-  const db = connect(),
-    { user, staff } = auth(token);
+  const db = connect();
   const { cmd, nonce, version, day } = input;
   db.exec("BEGIN IMMEDIATE");
   try {
+    const { user, staff } = auth(token);
     const fresh = create(now);
     const row = db
       .prepare("SELECT body FROM batches WHERE day=?")
@@ -86,10 +92,20 @@ export function perform(token: string, input: Payload, now = Date.now()) {
       const seen = db
         .prepare("SELECT kind FROM actions WHERE uid=? AND nonce=?")
         .get(user, nonce);
-      if (seen && seen.kind !== cmd.action)
+      const fingerprint = digest(JSON.stringify([day, cmd]));
+      if (seen && seen.kind !== fingerprint)
         throw new Rule("Request ID already used");
       if (!seen) {
-        if (day !== b.day || version !== b.version)
+        // Other students can confirm the same roster or reserve available seats concurrently.
+        // Keep strict versions for staff decisions, cancellations and side changes.
+        const independent =
+          cmd.action === "vote" ||
+          (input.stage === b.stage &&
+            ((cmd.action === "join" &&
+              input.waitlist === b.seats.length >= MAX) ||
+              (cmd.action === "confirm" &&
+                b.seats.some((p) => p.user === user && p.sku === input.sku))));
+        if (day !== b.day || (!independent && version !== b.version))
           throw new Rule(
             "Batch changed. Review the latest status and try again.",
           );
@@ -102,7 +118,10 @@ export function perform(token: string, input: Payload, now = Date.now()) {
             b.day,
           );
         } else {
-          if (staff && ["confirm", "leave", "join"].includes(cmd.action))
+          if (
+            staff &&
+            ["confirm", "leave", "join", "change"].includes(cmd.action)
+          )
             throw new Rule("Student access required");
           act(b, user, cmd, now, staff);
         }
@@ -110,7 +129,7 @@ export function perform(token: string, input: Payload, now = Date.now()) {
           user,
           nonce,
           b.day,
-          cmd.action,
+          fingerprint,
         );
       }
     }
@@ -125,7 +144,7 @@ export function perform(token: string, input: Payload, now = Date.now()) {
       );
       for (const table of ["actions", "batches", "responses"])
         db.prepare(
-          "DELETE FROM " + table + " WHERE day<date(?,'-30 days')",
+          "DELETE FROM " + table + " WHERE day<=date(?,'-30 days')",
         ).run(b.day);
     }
     const history =
