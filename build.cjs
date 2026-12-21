@@ -1,0 +1,6 @@
+const fs=require('fs'),app=fs.readFileSync('app.js','utf8');
+fs.writeFileSync('MessMate.html',`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MessMate • Campus dinner</title><style>body{margin:0;background:#f5ede3;display:grid;min-height:100dvh;place-items:center}svg{font-family:Segoe UI,Arial,sans-serif;width:min(100vw, max(360px,49dvh));max-width:100vw;box-shadow:0 16px 60px #43281720;border-radius:22px}rect[role]{cursor:pointer}rect[role]:hover{fill:#ffffff22}rect:focus{outline:3px solid #ffab40}</style><svg viewBox="0 0 400 780"></svg><script>const photo="data:image/png;base64,${fs.readFileSync('food.png').toString('base64')}";${app}</script></html>`);
+eval(app+`
+const frames=[scene()];for(let id of ['next','i0','join','join','review','pay','home','next','i1','expire']){act(id);frames.push(scene())}
+if(page!==5)throw Error('expiry');act('home');for(let i=0;i<8;i++)act('minus');act('next');act('i0');if(page!==1)throw Error('budget');act('home');act('plus');act('m2');act('next');act('i1');if(page!==2||meal!==2)throw Error('menu');act('back');if(page!==1)throw Error('leave');
+fs.writeFileSync('frames.json',JSON.stringify(frames))`)
