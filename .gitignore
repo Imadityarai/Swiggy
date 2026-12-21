@@ -1,0 +1,9 @@
+node_modules/
+.next/
+.tools/
+*.tsbuildinfo
+next-env.d.ts
+.backup/
+.pilot/
+.env*
+*.sqlite*
