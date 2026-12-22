@@ -94,7 +94,7 @@ One batch runs per campus day. All times below are IST. Deadlines are checked on
 
 - Keep `.pilot/` and `.env.local` private. The server reads hashed invites from `invites.json` and stores state in `pilot.sqlite`. The plaintext invite file grants access. Invites are reusable and do not verify university identity. Sessions last 24 hours.
 - Use one host with persistent writable storage. Set `MESSMATE_DIR` consistently for invite generation, the server and reporting if moving the data directory. Keep it outside version control. Independent serverless filesystems would split the roster.
-- The included launch scripts bind to loopback. For a local production build, stop the development server, run `npm run build` and then `npm start -- -p 3622`. Development uses `.next` and production uses `.next-prod`.
+- The included launch scripts bind to loopback. For a local production build, stop the development server, run `npm run build` and then `npm start -- -p 3622`. Next.js uses `.next` for both development and production builds.
 
 ## Economics
 
