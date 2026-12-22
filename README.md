@@ -30,6 +30,10 @@ Open [MessMate locally](http://127.0.0.1:3622) and click **Demo mode** in the **
 
 If the batch API fails after the page loads, the demo can still run locally. The initial page load needs the Next.js server. A pilot request already in flight can finish while you are in the demo. Check your reservation after exiting before you retry.
 
+## Deploying to Vercel
+
+Import the repository with its root directory set to the repository root. The [Vercel config](vercel.json) declares the Next.js framework so Vercel uses its Next.js build instead of looking for a generic Node.js server entrypoint. Keep the build command as `next build` (or leave it to Vercel's Next.js default).
+
 ## Demo walkthrough
 
 | Choose a side | Check the total | Collect at the gate |
